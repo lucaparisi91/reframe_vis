@@ -1,0 +1,5 @@
+shiny
+numpy
+pandas
+seaborn
+boto3
