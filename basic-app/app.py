@@ -1,6 +1,6 @@
 
-from shiny import render, ui,reactive,req
-from shiny.express import input
+from shiny import render,reactive,req
+from shiny.express import input, ui
 import numpy as np
 import pandas as pd
 import seaborn as sns
@@ -20,9 +20,36 @@ def generate_random_data_set(n):
     return data
 
 
+ui.page_opts(fillable=False)
 
 
-ui.input_select("job", "Select a job", choices=list(get_report_names()), selected=list(get_report_names())[0])
+with ui.card():
+    with ui.layout_columns():
+
+        ui.input_select("job", "Select a job", choices=list(get_report_names()), selected=list(get_report_names())[0])
+        ui.input_select("testcase", "Select a test case", choices=[])
+with ui.layout_sidebar(bg="#f8f8f8"):
+    with ui.sidebar():
+        
+        ui.input_select("x","X axis",choices=[])
+        ui.input_select("y","Y axis",choices=[])
+        ui.input_select("hue","Hue",choices=["None"])
+
+    
+    @render.plot
+    def plot_cbenchio():
+
+
+
+        perf_tables=load_perf_tables()
+        data= get_postprocess_data() # Read raw data from the cbenchio test
+        x=input.x()
+        y=input.y()
+        hue=input.hue()
+        
+        sns.boxplot(data=data, x=x, y=y, hue=hue if hue!="None" else None)
+
+
 
 
 
@@ -36,12 +63,6 @@ def load_perf_tables():
     return perf_tables
 
 
-
-
-ui.input_select("testcase", "Select a test case", choices=[])
-ui.input_select("x","X axis",choices=[])
-ui.input_select("y","Y axis",choices=[])
-ui.input_select("hue","Hue",choices=["None"])
 
 @reactive.effect
 def select_test_case():
@@ -61,8 +82,8 @@ def update_axis():
     x = list(data.columns) + ["None"]
     y = list(data.columns) + ["None"]
     hue = ["None"] + list(data.columns)
-    ui.update_select("x", choices=x, selected="None")
-    ui.update_select("y", choices=y, selected="None")
+    ui.update_select("x", choices=x, selected="tasks_per_node")
+    ui.update_select("y", choices=y, selected="bandwidth")
     ui.update_select("hue", choices=hue, selected="None")
 
 
@@ -80,14 +101,6 @@ def get_postprocess_data():
     data = post_process_cbenchio_table(data) # Post process the data to a format amenable to plotting
     return data
 
-@render.plot
-def plot_cbenchio():
-    perf_tables=load_perf_tables()
-    data= get_postprocess_data() # Read raw data from the cbenchio test
-    x=input.x()
-    y=input.y()
-    hue=input.hue()
-    if x=="None" or y=="None":
-        return None
 
-    sns.boxplot(data=data, x=x, y=y, hue=hue if hue!="None" else None)
+
+
